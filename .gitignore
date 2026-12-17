@@ -46,3 +46,4 @@ next-env.d.ts
 *.pptx
 .mcp.json
 .claude/settings.local.json
+/메일전송_이미지/
