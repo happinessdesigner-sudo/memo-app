@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>메모 쓰기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Colors */
+    --color-primary: #3182f6;
+    --surface-page: #f2f4f6;
+    --surface-card: #ffffff;
+    --text-primary: #191f28;
+    --text-secondary: #4e5968;
+    --text-muted: #8b95a1;
+    --text-on-primary: #ffffff;
+    --border-default: #e5e8eb;
+    --label-blue: #3182f6;
+    --label-blue-soft: #e8f3ff;
+    --label-green: #12a150;
+    --label-orange: #f76808;
+    --label-pink: #e5397a;
+    /* Spacing */
+    --space-4: 4px;
+    --space-8: 8px;
+    --space-12: 12px;
+    --space-16: 16px;
+    --space-20: 20px;
+    --space-24: 24px;
+    --space-34: 34px;
+    --space-48: 48px;
+    /* Radius */
+    --radius-sm: 12px;
+    --radius-md: 16px;
+    --radius-lg: 20px;
+    --radius-full: 999px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { background: var(--surface-page); }
+
+  body {
+    font-family: "Noto Sans KR", sans-serif;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  /* Text styles */
+  .caption-sm { font-weight: 500; font-size: 13px; line-height: 18px; letter-spacing: 0; }
+  .label-md   { font-weight: 700; font-size: 15px; line-height: 22px; letter-spacing: -0.2px; }
+  .title-md   { font-weight: 700; font-size: 17px; line-height: 24px; letter-spacing: -0.3px; }
+  .title-lg   { font-weight: 700; font-size: 20px; line-height: 28px; letter-spacing: -0.4px; }
+  .body-md    { font-weight: 400; font-size: 16px; line-height: 28px; letter-spacing: -0.2px; }
+  .button-md  { font-weight: 700; font-size: 17px; line-height: 24px; letter-spacing: -0.2px; }
+
+  /* Screen */
+  .screen {
+    width: 100%;
+    max-width: 390px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    padding: var(--space-48) var(--space-16) var(--space-34);
+    background: var(--surface-page);
+  }
+
+  /* NavBar */
+  .navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .button-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+  .button-icon img { display: block; width: 24px; height: 24px; }
+  .save-status { color: var(--text-muted); white-space: nowrap; }
+
+  /* Main */
+  .main {
+    flex: 1 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    width: 100%;
+  }
+
+  /* Input/Field */
+  .input-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 100%;
+    padding: var(--space-16) var(--space-20);
+    background: var(--surface-card);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+  .input-field:focus-within { box-shadow: inset 0 0 0 2px var(--color-primary); }
+  .input-field label { color: var(--text-muted); }
+  .input-field input {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+  }
+  .input-field input::placeholder { color: var(--text-muted); }
+
+  /* Options */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    width: 100%;
+    padding: var(--space-4) var(--space-8);
+  }
+  .option-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    width: 100%;
+  }
+  .option-label { color: var(--text-muted); white-space: nowrap; }
+
+  /* Chip */
+  .chip {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 var(--space-16);
+    border-radius: var(--radius-full);
+    background: var(--surface-card);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--color-primary);
+    color: var(--text-on-primary);
+  }
+
+  /* Label/Dot */
+  .dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-full);
+    border: 2px solid transparent;
+    flex-shrink: 0;
+  }
+  .dot[aria-checked="true"] { border-color: var(--color-primary); }
+  .dot span {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-full);
+  }
+  .dot--blue span   { background: var(--label-blue); }
+  .dot--green span  { background: var(--label-green); }
+  .dot--orange span { background: var(--label-orange); }
+  .dot--pink span   { background: var(--label-pink); }
+
+  /* Editor */
+  .editor {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    background: var(--surface-card);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--radius-lg);
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: 52px;
+    padding: 0 var(--space-12);
+    width: 100%;
+  }
+  .format-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .format-btn[aria-pressed="true"] {
+    background: var(--label-blue-soft);
+    color: var(--color-primary);
+  }
+  .divider {
+    height: 1px;
+    width: 100%;
+    background: var(--border-default);
+    flex-shrink: 0;
+  }
+  .editor-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    width: 100%;
+    padding: var(--space-16) var(--space-20);
+    outline: 0;
+    word-break: break-word;
+  }
+  .editor-body h2 { color: var(--text-primary); }
+  .editor-body h3 { color: var(--text-primary); }
+  .editor-body p  { color: var(--text-secondary); }
+  .editor-body p strong { font-weight: 700; color: var(--text-primary); }
+
+  /* Memo/ListItem */
+  .memo-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 100%;
+    list-style: none;
+  }
+  .memo-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+    color: var(--text-secondary);
+  }
+  .memo-list li::before {
+    content: "•";
+    flex-shrink: 0;
+  }
+
+  /* Button/Primary */
+  .button-primary {
+    position: sticky;
+    bottom: var(--space-34);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    width: 100%;
+    height: 56px;
+    padding: 0 var(--space-24);
+    border-radius: var(--radius-md);
+    background: var(--color-primary);
+    color: var(--text-on-primary);
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+  <div class="screen">
+    <header class="navbar">
+      <button class="button-icon" type="button" aria-label="뒤로가기" onclick="history.back()">
+        <img src="assets/icon-chevron-left.svg" width="24" height="24" alt="">
+      </button>
+      <p class="save-status caption-sm">자동 저장됨</p>
+    </header>
+
+    <main class="main">
+      <div class="input-field">
+        <label class="caption-sm" for="memo-title">제목</label>
+        <input class="title-md" id="memo-title" type="text" value="주말 등산 준비" placeholder="제목을 입력하세요">
+      </div>
+
+      <section class="options">
+        <div class="option-row" role="group" aria-label="분류">
+          <span class="option-label caption-sm">분류</span>
+          <button class="chip label-md" type="button" aria-pressed="false">업무</button>
+          <button class="chip label-md" type="button" aria-pressed="true">개인</button>
+          <button class="chip label-md" type="button" aria-pressed="false">아이디어</button>
+        </div>
+        <div class="option-row" role="radiogroup" aria-label="색">
+          <span class="option-label caption-sm">색</span>
+          <button class="dot dot--blue" type="button" role="radio" aria-checked="false" aria-label="파랑"><span></span></button>
+          <button class="dot dot--green" type="button" role="radio" aria-checked="true" aria-label="초록"><span></span></button>
+          <button class="dot dot--orange" type="button" role="radio" aria-checked="false" aria-label="주황"><span></span></button>
+          <button class="dot dot--pink" type="button" role="radio" aria-checked="false" aria-label="분홍"><span></span></button>
+        </div>
+      </section>
+
+      <section class="editor">
+        <div class="toolbar" role="toolbar" aria-label="서식">
+          <button class="format-btn label-md" type="button" aria-pressed="true">B</button>
+          <button class="format-btn label-md" type="button" aria-pressed="false">제목</button>
+          <button class="format-btn label-md" type="button" aria-pressed="false">소제목</button>
+          <button class="format-btn label-md" type="button" aria-pressed="false">목록</button>
+        </div>
+        <div class="divider"></div>
+        <div class="editor-body" contenteditable="true" aria-label="본문">
+          <h2 class="title-lg">준비물</h2>
+          <ul class="memo-list body-md">
+            <li>물 두 병</li>
+            <li>간식과 바람막이</li>
+            <li>보조 배터리</li>
+          </ul>
+          <h3 class="title-md">출발</h3>
+          <p class="body-md"><strong>토요일 오전 7시</strong>에 집 앞에서 출발한다.</p>
+        </div>
+      </section>
+    </main>
+
+    <button class="button-primary button-md" type="button">저장하기</button>
+  </div>
+
+<script>
+  // 분류 칩: 하나만 고르기
+  document.querySelectorAll('[aria-label="분류"] .chip').forEach((chip, _, all) => {
+    chip.addEventListener('click', () => all.forEach(c => c.setAttribute('aria-pressed', c === chip)));
+  });
+  // 색 라벨: 하나만 고르기
+  document.querySelectorAll('.dot').forEach((dot, _, all) => {
+    dot.addEventListener('click', () => all.forEach(d => d.setAttribute('aria-checked', d === dot)));
+  });
+  // 서식 버튼: 켜고 끄기
+  document.querySelectorAll('.format-btn').forEach(btn => {
+    btn.addEventListener('click', () => btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') !== 'true'));
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이모지 짝맞추기</title>
+<style>
+  :root {
+    --bg1: #fde2e4;
+    --bg2: #e2ece9;
+    --card-back1: #7c5cff;
+    --card-back2: #4facfe;
+    --text: #2d2a3e;
+    --panel: rgba(255, 255, 255, 0.75);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    color: var(--text);
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 12px 40px;
+  }
+  header {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h1 { margin: 0; font-size: 1.6rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  select, .btn {
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    cursor: pointer;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--card-back1), var(--card-back2));
+    color: #fff;
+    font-weight: 700;
+  }
+  .btn:hover, select:hover { filter: brightness(1.05); }
+  .btn.toggle { padding: 8px 10px; }
+  .btn.toggle[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+  .stats {
+    width: 100%;
+    max-width: 720px;
+    margin: 14px 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .stat {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 8px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .stat .label { font-size: 0.75rem; opacity: 0.7; }
+  .stat .value { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .board {
+    width: 100%;
+    max-width: 720px;
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 4), 1fr);
+    gap: clamp(6px, 1.5vw, 12px);
+  }
+  .board.hard { max-width: 640px; }
+  .card {
+    aspect-ratio: 1;
+    border: none;
+    padding: 0;
+    background: none;
+    perspective: 700px;
+    cursor: pointer;
+    border-radius: 14px;
+  }
+  .card:focus-visible { outline: 3px solid var(--card-back1); outline-offset: 3px; }
+  .inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.45s cubic-bezier(.2,.8,.3,1.2);
+    transform-style: preserve-3d;
+  }
+  .card.open .inner, .card.matched .inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+  }
+  .back {
+    background:
+      radial-gradient(circle at 25% 25%, rgba(255,255,255,0.25) 0 12%, transparent 13%),
+      radial-gradient(circle at 75% 75%, rgba(255,255,255,0.18) 0 10%, transparent 11%),
+      linear-gradient(135deg, var(--card-back1), var(--card-back2));
+    color: rgba(255,255,255,0.9);
+    font-size: clamp(1.2rem, 4vw, 2rem);
+    font-weight: 800;
+  }
+  .front {
+    background: #fff;
+    transform: rotateY(180deg);
+    font-size: clamp(1.6rem, 7vw, 3rem);
+  }
+  .board.hard .front { font-size: clamp(1.2rem, 5vw, 2.2rem); }
+  .board.hard .back { font-size: clamp(0.9rem, 3vw, 1.4rem); }
+  .card.matched { cursor: default; }
+  /* 주의: .inner에 opacity를 주면 3D가 평면화되어 뒷면이 보이므로 앞면 스타일로만 표시 */
+  .card.matched .front {
+    background: #eafff1;
+    box-shadow: inset 0 0 0 3px #51cf66, 0 4px 10px rgba(0,0,0,0.12);
+    animation: pop 0.4s ease;
+  }
+  .card.wrong .inner { animation: shake 0.4s ease; }
+  @keyframes pop {
+    0% { transform: rotateY(180deg) scale(1); }
+    50% { transform: rotateY(180deg) scale(1.12); }
+    100% { transform: rotateY(180deg) scale(1); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: rotateY(180deg) translateX(0); }
+    25% { transform: rotateY(180deg) translateX(-6px); }
+    75% { transform: rotateY(180deg) translateX(6px); }
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(30, 20, 60, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 32px;
+    text-align: center;
+    max-width: 340px;
+    width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    animation: rise 0.35s ease;
+  }
+  .modal h2 { margin: 0 0 6px; font-size: 1.6rem; }
+  .modal .big { font-size: 3rem; margin-bottom: 6px; }
+  .modal p { margin: 6px 0; }
+  .record {
+    display: none;
+    margin: 10px 0;
+    font-weight: 800;
+    color: #e8590c;
+  }
+  .record.show { display: block; }
+  .modal .btn { margin-top: 14px; width: 100%; padding: 12px; }
+  @keyframes rise { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 1.3rem; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .inner { transition: none; }
+    .card.matched .front, .card.wrong .inner, .modal { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🃏 이모지 짝맞추기</h1>
+    <div class="controls">
+      <select id="theme" aria-label="테마">
+        <option value="animals">🐶 동물</option>
+        <option value="food">🍕 음식</option>
+        <option value="faces">😀 표정</option>
+        <option value="sports">⚽ 스포츠</option>
+      </select>
+      <select id="level" aria-label="난이도">
+        <option value="easy">쉬움 (6쌍)</option>
+        <option value="normal">보통 (8쌍)</option>
+        <option value="hard">어려움 (18쌍)</option>
+      </select>
+      <button class="btn toggle" id="bgmBtn" aria-pressed="true" title="배경음 켜기/끄기">🎵</button>
+      <button class="btn toggle" id="sfxBtn" aria-pressed="true" title="효과음 켜기/끄기">🔊</button>
+      <button class="btn primary" id="newGame">새 게임</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-live="polite">
+    <div class="stat"><div class="label">⏱ 시간</div><div class="value" id="time">0:00</div></div>
+    <div class="stat"><div class="label">🔁 시도</div><div class="value" id="moves">0</div></div>
+    <div class="stat"><div class="label">✅ 맞춘 쌍</div><div class="value" id="pairs">0 / 0</div></div>
+    <div class="stat"><div class="label">🏆 최고 기록</div><div class="value" id="best">-</div></div>
+  </section>
+
+  <main class="board" id="board" aria-label="카드 판"></main>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal">
+      <div class="big">🎉</div>
+      <h2 id="winTitle">클리어!</h2>
+      <div class="record" id="record">🏆 신기록!</div>
+      <p>걸린 시간: <strong id="winTime"></strong></p>
+      <p>시도 횟수: <strong id="winMoves"></strong></p>
+      <button class="btn primary" id="again">다시 하기</button>
+    </div>
+  </div>
+
+<script>
+  // ---------- 사운드: Web Audio API로 직접 합성 (음원 파일 없음) ----------
+  const Sound = (() => {
+    let ctx = null, bgmBus = null, sfxBus = null, timer = null, step = 0, nextTime = 0;
+    let bgmOn = true, sfxOn = true;
+    const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+    // 4마디 루프 (8분음표 32개), null = 쉼표
+    const MELODY = [72,null,76,79, 81,null,79,76,  77,null,76,74, 72,null,74,null,
+                    72,null,76,79, 81,null,84,81,  79,null,77,74, 72,null,null,null];
+    const BASS_ROOTS = [48, 41, 43, 48];          // C - F - G - C
+    const EIGHTH = 60 / 112 / 2;                  // 112 BPM
+
+    function init() {
+      if (ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      bgmBus = ctx.createGain(); bgmBus.gain.value = 0.35; bgmBus.connect(ctx.destination);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6;  sfxBus.connect(ctx.destination);
+    }
+
+    // 짧은 음 하나: 빠르게 올라가고 지수적으로 사라지는 엔벨로프
+    function tone(freq, start, dur, { type = "triangle", vol = 0.2, to = null, bus = sfxBus } = {}) {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to, start + dur);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(g).connect(bus);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    }
+
+    function scheduleBgm() {
+      if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
+      while (nextTime < ctx.currentTime + 0.12) {
+        const m = MELODY[step];
+        if (m) tone(midi(m), nextTime, EIGHTH * 1.6, { vol: 0.12, bus: bgmBus });
+        if (step % 4 === 0) {
+          const root = BASS_ROOTS[Math.floor(step / 8)];
+          tone(midi(step % 8 === 0 ? root : root + 7), nextTime, EIGHTH * 3, { type: "sine", vol: 0.22, bus: bgmBus });
+        }
+        step = (step + 1) % MELODY.length;
+        nextTime += EIGHTH;
+      }
+    }
+
+    function startBgm() {
+      if (!ctx || !bgmOn || timer || ctx.state !== "running") return;
+      step = 0; nextTime = ctx.currentTime + 0.05;
+      timer = setInterval(scheduleBgm, 25);
+    }
+    function stopBgm() { clearInterval(timer); timer = null; }
+
+    // 브라우저는 사용자 동작 뒤에만 소리를 허용하므로 첫 클릭 때 오디오를 깨운다
+    function unlock() {
+      init();
+      if (!ctx) return;
+      const go = () => startBgm();
+      if (ctx.state === "suspended") ctx.resume().then(go); else go();
+    }
+
+    const sfx = {
+      flip()  { tone(520, ctx.currentTime, 0.09, { type: "square", vol: 0.06, to: 780 }); },
+      match() {
+        const t = ctx.currentTime;
+        tone(midi(84), t, 0.15, { vol: 0.25 });
+        tone(midi(91), t + 0.09, 0.25, { vol: 0.25 });
+      },
+      wrong() {
+        const t = ctx.currentTime;
+        tone(220, t, 0.18, { type: "sawtooth", vol: 0.06, to: 150 });
+        tone(185, t + 0.12, 0.22, { type: "sawtooth", vol: 0.06, to: 120 });
+      },
+      win() {
+        const t = ctx.currentTime;
+        [72, 76, 79, 84].forEach((n, i) => tone(midi(n), t + i * 0.11, 0.3, { vol: 0.22 }));
+        [72, 76, 79, 84].forEach(n => tone(midi(n), t + 0.5, 1.0, { vol: 0.12 }));
+      }
+    };
+
+    return {
+      unlock,
+      play(name) { if (ctx && sfxOn && ctx.state === "running") sfx[name](); },
+      setBgm(on) { bgmOn = on; on ? unlock() : stopBgm(); },
+      setSfx(on) { sfxOn = on; },
+      pause()  { if (ctx) { stopBgm(); ctx.suspend(); } },
+      resume() { if (ctx) ctx.resume().then(() => startBgm()); },
+      get bgmOn() { return bgmOn; },
+      get sfxOn() { return sfxOn; }
+    };
+  })();
+
+  const THEMES = {
+    animals: ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧","🦄","🐙","🦋"],
+    food:    ["🍕","🍔","🍟","🌭","🍿","🍩","🍪","🎂","🍰","🍦","🍓","🍉","🍇","🍌","🍎","🥑","🌮","🍣","🍜","🥐"],
+    faces:   ["😀","😂","😍","😎","🤔","😴","😱","🤩","😇","🥳","😡","🤢","🤠","🥶","🤯","😜","🙄","😭","🤓","😈"],
+    sports:  ["⚽","🏀","🏈","⚾","🎾","🏐","🏉","🎱","🏓","🏸","🥊","⛳","🏹","🎣","🛹","⛸️","🥌","🎳","🏒","🥏"]
+  };
+  const LEVELS = {
+    easy:   { pairs: 6,  cols: 4 },
+    normal: { pairs: 8,  cols: 4 },
+    hard:   { pairs: 18, cols: 6 }
+  };
+  const STORE = "emojiMemory.";
+
+  const $ = (id) => document.getElementById(id);
+  const board = $("board"), themeSel = $("theme"), levelSel = $("level");
+
+  let state = {};
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function fmt(sec) {
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function load(key, fallback) {
+    try { const v = localStorage.getItem(STORE + key); return v ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(STORE + key, JSON.stringify(val)); } catch {}
+  }
+
+  function showBest() {
+    const b = load("best." + levelSel.value, null);
+    $("best").textContent = b ? `${fmt(b.time)} · ${b.moves}회` : "-";
+  }
+
+  function updateStats() {
+    $("time").textContent = fmt(state.seconds);
+    $("moves").textContent = state.moves;
+    $("pairs").textContent = `${state.matched} / ${state.total}`;
+  }
+
+  function stopTimer() { clearInterval(state.timer); state.timer = null; }
+
+  function newGame() {
+    if (state.timer) stopTimer();
+    clearTimeout(state.flipBack);
+    const level = LEVELS[levelSel.value];
+    const picks = shuffle([...THEMES[themeSel.value]]).slice(0, level.pairs);
+    const deck = shuffle([...picks, ...picks]);
+
+    state = { first: null, lock: false, moves: 0, matched: 0, total: level.pairs, seconds: 0, timer: null, started: false, flipBack: null };
+
+    board.style.setProperty("--cols", level.cols);
+    board.classList.toggle("hard", levelSel.value === "hard");
+    board.innerHTML = "";
+    deck.forEach((emoji, i) => {
+      const btn = document.createElement("button");
+      btn.className = "card";
+      btn.dataset.emoji = emoji;
+      btn.setAttribute("aria-label", `카드 ${i + 1}, 뒤집힘`);
+      btn.innerHTML = `<div class="inner"><div class="face back">?</div><div class="face front">${emoji}</div></div>`;
+      btn.addEventListener("click", () => flip(btn));
+      board.appendChild(btn);
+    });
+
+    $("overlay").classList.remove("show");
+    save("prefs", { theme: themeSel.value, level: levelSel.value });
+    updateStats();
+    showBest();
+  }
+
+  function startTimer() {
+    state.started = true;
+    const t0 = Date.now();
+    state.timer = setInterval(() => {
+      state.seconds = Math.floor((Date.now() - t0) / 1000);
+      $("time").textContent = fmt(state.seconds);
+    }, 250);
+  }
+
+  function flip(card) {
+    if (state.lock || card.classList.contains("open") || card.classList.contains("matched")) return;
+    if (!state.started) startTimer();
+
+    card.classList.add("open");
+    card.setAttribute("aria-label", `${card.dataset.emoji} 카드`);
+    Sound.play("flip");
+
+    if (!state.first) { state.first = card; return; }
+
+    const a = state.first, b = card;
+    state.first = null;
+    state.moves++;
+
+    if (a.dataset.emoji === b.dataset.emoji) {
+      [a, b].forEach(c => { c.classList.remove("open"); c.classList.add("matched"); c.setAttribute("aria-disabled", "true"); });
+      state.matched++;
+      updateStats();
+      if (state.matched === state.total) win(); else setTimeout(() => Sound.play("match"), 120);
+    } else {
+      state.lock = true;
+      updateStats();
+      setTimeout(() => Sound.play("wrong"), 250);
+      [a, b].forEach(c => c.classList.add("wrong"));
+      state.flipBack = setTimeout(() => {
+        [a, b].forEach((c, i) => {
+          c.classList.remove("open", "wrong");
+          c.setAttribute("aria-label", "카드, 뒤집힘");
+        });
+        state.lock = false;
+      }, 800);
+    }
+  }
+
+  function win() {
+    stopTimer();
+    const key = "best." + levelSel.value;
+    const prev = load(key, null);
+    const cur = { time: state.seconds, moves: state.moves };
+    const isRecord = !prev || cur.time < prev.time || (cur.time === prev.time && cur.moves < prev.moves);
+    if (isRecord) save(key, cur);
+
+    $("winTime").textContent = fmt(cur.time);
+    $("winMoves").textContent = `${cur.moves}회`;
+    $("record").classList.toggle("show", isRecord);
+    showBest();
+    setTimeout(() => Sound.play("win"), 150);
+    setTimeout(() => { $("overlay").classList.add("show"); $("again").focus(); }, 500);
+  }
+
+  // ---------- 사운드 버튼 ----------
+  function applySoundPrefs() {
+    $("bgmBtn").setAttribute("aria-pressed", Sound.bgmOn);
+    $("sfxBtn").setAttribute("aria-pressed", Sound.sfxOn);
+    save("sound", { bgm: Sound.bgmOn, sfx: Sound.sfxOn });
+  }
+  $("bgmBtn").addEventListener("click", () => { Sound.setBgm(!Sound.bgmOn); applySoundPrefs(); });
+  $("sfxBtn").addEventListener("click", () => { Sound.setSfx(!Sound.sfxOn); applySoundPrefs(); });
+  const soundPrefs = load("sound", { bgm: true, sfx: true });
+  Sound.setSfx(soundPrefs.sfx);
+  if (!soundPrefs.bgm) Sound.setBgm(false);
+  applySoundPrefs();
+
+  // 첫 클릭·키 입력 때 오디오 시작, 탭을 떠나면 멈춤
+  document.addEventListener("pointerdown", Sound.unlock, true);
+  document.addEventListener("keydown", Sound.unlock, true);
+  document.addEventListener("visibilitychange", () => document.hidden ? Sound.pause() : Sound.resume());
+
+  $("newGame").addEventListener("click", newGame);
+  $("again").addEventListener("click", newGame);
+  themeSel.addEventListener("change", newGame);
+  levelSel.addEventListener("change", newGame);
+
+  const prefs = load("prefs", null);
+  if (prefs) {
+    if (THEMES[prefs.theme]) themeSel.value = prefs.theme;
+    if (LEVELS[prefs.level]) levelSel.value = prefs.level;
+  }
+  newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+/*
+ * 디자인 토큰 (CLAUDE.md와 같은 이름)
+ * 토큰 이름의 "/"를 "-"로 바꾼 것이 CSS 변수와 Tailwind 클래스 이름이다.
+ *   color/primary   → --color-primary   → bg-primary, text-primary
+ *   text/secondary  → --color-text-secondary → text-text-secondary
+ *   space/16        → --spacing-16      → p-16, gap-16 (16px)
+ *   size/44         → --size-44         → w-size-44, h-size-44, box-size-44 (가로세로 함께)
+ *   radius/md       → --radius-md       → rounded-md (16px)
+ *   title/lg        → --text-title-lg   → text-title-lg (크기·행간·자간·굵기 한 번에)
+ * Tailwind 기본 값은 모두 지워서, 토큰에 없는 값은 클래스로 쓸 수 없다.
+ */
+
+@theme {
+  --color-*: initial;
+  --spacing: initial;
+  --spacing-*: initial;
+  --radius-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+
+  /* 글꼴 */
+  --font-sans: var(--font-noto-sans-kr), sans-serif;
+
+  /* 색 (Light) — Dark는 아래 @media에서 덮어쓴다 */
+  --color-primary: #3182f6;
+  --color-surface-page: #f2f4f6;
+  --color-surface-card: #ffffff;
+  --color-text-primary: #191f28;
+  --color-text-secondary: #4e5968;
+  --color-text-muted: #8b95a1;
+  --color-text-on-primary: #ffffff;
+  --color-border-default: #e5e8eb;
+  --color-label-blue: #3182f6;
+  --color-label-blue-soft: #e8f3ff;
+  --color-label-green: #12a150;
+  --color-label-green-soft: #e3f8ec;
+  --color-label-orange: #f76808;
+  --color-label-orange-soft: #fff1e5;
+  --color-label-pink: #e5397a;
+  --color-label-pink-soft: #ffeaf1;
+
+  /* 간격 */
+  /* 0은 디자인 값이 아니라 "없음". min-w-0, top-0 같은 클래스가 동작하도록 둔다 */
+  --spacing-0: 0px;
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-20: 20px;
+  --spacing-24: 24px;
+  --spacing-34: 34px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
+
+  /* 크기 (아이콘·칩·타일처럼 고정 크기 요소) */
+  --size-16: 16px;
+  --size-20: 20px;
+  --size-22: 22px;
+  --size-24: 24px;
+  --size-32: 32px;
+  --size-36: 36px;
+  --size-40: 40px;
+  --size-44: 44px;
+
+  /* 테두리 두께 — 클래스 border-2, outline-2 와 같은 값 */
+  --border-2: 2px;
+
+  /* 모서리 */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* 텍스트 스타일 */
+  --text-heading-xl: 28px;
+  --text-heading-xl--line-height: 38px;
+  --text-heading-xl--letter-spacing: -0.8px;
+  --text-heading-xl--font-weight: 700;
+
+  --text-heading-lg: 26px;
+  --text-heading-lg--line-height: 36px;
+  --text-heading-lg--letter-spacing: -0.8px;
+  --text-heading-lg--font-weight: 700;
+
+  --text-title-lg: 20px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--letter-spacing: -0.4px;
+  --text-title-lg--font-weight: 700;
+
+  --text-title-md: 17px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--letter-spacing: -0.3px;
+  --text-title-md--font-weight: 700;
+
+  --text-label-md: 15px;
+  --text-label-md--line-height: 22px;
+  --text-label-md--letter-spacing: -0.2px;
+  --text-label-md--font-weight: 700;
+
+  --text-body-md: 16px;
+  --text-body-md--line-height: 28px;
+  --text-body-md--letter-spacing: -0.2px;
+  --text-body-md--font-weight: 400;
+
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--letter-spacing: -0.1px;
+  --text-body-sm--font-weight: 400;
+
+  --text-caption-md: 15px;
+  --text-caption-md--line-height: 22px;
+  --text-caption-md--letter-spacing: -0.2px;
+  --text-caption-md--font-weight: 500;
+
+  --text-caption-sm: 13px;
+  --text-caption-sm--line-height: 18px;
+  --text-caption-sm--letter-spacing: 0px;
+  --text-caption-sm--font-weight: 500;
+
+  --text-button-md: 17px;
+  --text-button-md--line-height: 24px;
+  --text-button-md--letter-spacing: -0.2px;
+  --text-button-md--font-weight: 700;
+}
+
+/* 크기 토큰 클래스 */
+@utility w-size-* {
+  width: --value(--size-*);
+}
+@utility h-size-* {
+  height: --value(--size-*);
+}
+@utility box-size-* {
+  width: --value(--size-*);
+  height: --value(--size-*);
+}
+
+/* 색 (Dark) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #4d94ff;
+    --color-surface-page: #101014;
+    --color-surface-card: #1c1c22;
+    --color-text-primary: #f1f3f5;
+    --color-text-secondary: #b3bac2;
+    --color-text-muted: #6e7783;
+    --color-text-on-primary: #ffffff;
+    --color-border-default: #2a2a33;
+    --color-label-blue: #6aa6ff;
+    --color-label-blue-soft: #1d2a40;
+    --color-label-green: #3ccb7f;
+    --color-label-green-soft: #17302a;
+    --color-label-orange: #ff9446;
+    --color-label-orange-soft: #3a2817;
+    --color-label-pink: #ff6fa2;
+    --color-label-pink-soft: #3b1d2a;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-surface-page font-sans text-body-md text-text-primary;
+    /* 줄바꿈은 띄어쓰기(단어) 기준. 한글도 단어 중간에서 바꾸지 않는다.
+       한 단어가 한 줄보다 길 때(긴 주소 등)만 그 단어를 나눠서 칸 밖으로 넘치지 않게 한다.
+       anywhere는 flex 칸이 긴 단어 길이만큼 늘어나지 않게도 막아 준다. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}

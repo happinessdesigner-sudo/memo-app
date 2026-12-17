@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumo · 생각보다 빠른 AI 메모 앱</title>
+  <style>
+    :root {
+      --accent: #22c55e;              /* 포인트 컬러 (단 하나) */
+      --accent-deep: #0f6b35;
+      --bg: #0b0d12;
+      --bg-raise: #12151c;
+      --ink: #ffffff;
+      --ink-sub: rgba(255, 255, 255, 0.68);
+      --ink-faint: rgba(255, 255, 255, 0.45);
+      --line: rgba(255, 255, 255, 0.10);
+      /* 초록 사선 줄기 그라디언트 */
+      --streaks: linear-gradient(100deg,
+        #0d1016 0%, #0b1c12 8%, #15924a 16%, #0a2a16 24%,
+        #22c55e 33%, #0b3b1e 41%, #4ade80 50%, #0a2a16 58%,
+        #1aa853 67%, #14161c 76%, #0f6b35 85%, #1a1c22 93%, #0d1016 100%);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo",
+                   "Malgun Gothic", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+    }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 32px; }
+
+    /* 버튼 */
+    .cta-row { display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 28px;
+      border-radius: 12px;
+      background: #fff;
+      color: #111;
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .btn .arrow { color: var(--accent); transition: transform .15s ease; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(34, 197, 94, 0.35); }
+    .btn:hover .arrow { transform: translateX(3px); }
+    .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .note { font-size: 14px; color: var(--ink-faint); }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .hero::before {               /* 번진 초록 줄기 */
+      content: "";
+      position: absolute;
+      inset: -60px;
+      background: var(--streaks);
+      filter: blur(28px) saturate(1.1);
+      z-index: -2;
+    }
+    .hero::after {                /* 가장자리 어둡게 + 텍스트 가독성 */
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 55% 45% at 50% 55%, rgba(8, 9, 12, 0.55) 0%, rgba(8, 9, 12, 0) 100%),
+        linear-gradient(180deg, rgba(11, 13, 18, 0.35) 0%, rgba(11, 13, 18, 0) 30%, rgba(11, 13, 18, 0) 70%, var(--bg) 100%),
+        linear-gradient(90deg, rgba(11, 13, 18, 0.6) 0%, rgba(11, 13, 18, 0) 25%, rgba(11, 13, 18, 0) 75%, rgba(11, 13, 18, 0.6) 100%);
+      z-index: -1;
+    }
+
+    /* 상단 바 (글래스) */
+    .nav { padding: 24px 0; }
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      padding: 14px 22px;
+      border-radius: 14px;
+      background: rgba(12, 14, 19, 0.55);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .logo-mark {
+      width: 14px; height: 14px;
+      border-radius: 3px;
+      background: var(--accent);
+      transform: rotate(45deg);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.7);
+    }
+
+    .hero-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      text-align: center;
+      padding: 80px 0 140px;
+    }
+    .badge {
+      display: inline-block;
+      margin-bottom: 28px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--ink-sub);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .hero h1 {
+      font-size: clamp(44px, 7.4vw, 92px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-shadow: 0 4px 40px rgba(0, 0, 0, 0.35);
+    }
+    .hero .sub {
+      max-width: 560px;
+      margin: 28px auto 44px;
+      font-size: 18px;
+      color: var(--ink-sub);
+    }
+
+    /* 기능 */
+    .features { padding: 140px 0; }
+    .section-head { text-align: center; margin-bottom: 72px; }
+    .eyebrow {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .section-head h2 {
+      margin-top: 14px;
+      font-size: clamp(30px, 4vw, 46px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.22;
+    }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .card {
+      position: relative;
+      padding: 44px 34px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, var(--bg-raise) 0%, var(--bg) 100%);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      transition: transform .2s ease, border-color .2s ease;
+    }
+    .card::before {               /* 카드 상단의 은은한 초록 빛 */
+      content: "";
+      position: absolute;
+      top: -80px; left: -40px;
+      width: 220px; height: 160px;
+      background: radial-gradient(closest-side, rgba(34, 197, 94, 0.22), rgba(34, 197, 94, 0));
+      pointer-events: none;
+    }
+    .card:hover { transform: translateY(-4px); border-color: rgba(34, 197, 94, 0.5); }
+    .card .icon {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 60px;
+      height: 60px;
+      margin-bottom: 28px;
+      border-radius: 16px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      font-size: 28px;
+    }
+    .card h3 { position: relative; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 12px; }
+    .card p { position: relative; color: var(--ink-sub); font-size: 15.5px; }
+
+    /* 하단 CTA */
+    .cta { padding: 40px 0 140px; text-align: center; }
+    .cta-box {
+      position: relative;
+      padding: 110px 32px;
+      border-radius: 28px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .cta-box::before {
+      content: "";
+      position: absolute;
+      inset: -60px;
+      background: var(--streaks);
+      filter: blur(28px);
+      z-index: -2;
+    }
+    .cta-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(8, 9, 12, 0.6) 0%, rgba(8, 9, 12, 0.15) 100%);
+      z-index: -1;
+    }
+    .cta h2 {
+      font-size: clamp(32px, 5vw, 54px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+    }
+    .cta p.lead { margin: 20px 0 40px; font-size: 18px; color: var(--ink-sub); }
+
+    /* 푸터 */
+    footer {
+      padding: 36px 0;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-size: 14px;
+      color: var(--ink-faint);
+    }
+
+    /* 모바일: 세로로 쌓기 */
+    @media (max-width: 768px) {
+      .container { padding: 0 20px; }
+      .nav { padding: 16px 0; }
+      .hero { min-height: auto; }
+      .hero-body { padding: 72px 0 110px; }
+      .hero .sub { font-size: 16px; }
+      .cta-row { flex-direction: column; gap: 14px; }
+      .btn { width: 100%; max-width: 340px; justify-content: center; }
+      .features { padding: 96px 0; }
+      .section-head { margin-bottom: 48px; }
+      .cards { grid-template-columns: 1fr; gap: 18px; }
+      .card { padding: 36px 26px; }
+      .cta { padding: 20px 0 96px; }
+      .cta-box { padding: 72px 22px; border-radius: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Hero -->
+  <section class="hero">
+    <header class="nav">
+      <div class="container">
+        <div class="nav-bar">
+          <div class="logo"><span class="logo-mark" aria-hidden="true"></span>Lumo.</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="hero-body">
+      <div class="container">
+        <div class="badge">AI 메모 앱 · LUMO</div>
+        <h1>생각보다 빠른<br />AI 메모 앱</h1>
+        <p class="sub">떠오른 생각을 그냥 적으세요. 제목, 태그, 할 일 정리는 Lumo가 적는 동안 끝내 둡니다. 놓치는 아이디어는 더 이상 없습니다.</p>
+        <div class="cta-row">
+          <a href="#" class="btn">무료로 시작하기 <span class="arrow" aria-hidden="true">→</span></a>
+          <span class="note">신용카드 없이 바로 시작</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 핵심 기능 -->
+  <section class="features">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Features</div>
+        <h2>메모는 가볍게,<br />정리는 Lumo에게</h2>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <div class="icon">⚡</div>
+          <h3>즉시 캡처</h3>
+          <p>앱을 여는 순간 바로 입력할 수 있어요.<br />생각이 사라지기 전에 붙잡으세요.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🧠</div>
+          <h3>AI 자동 정리</h3>
+          <p>흩어진 메모를 주제별로 묶어 줍니다.<br />태그와 폴더 고민은 이제 그만.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🔍</div>
+          <h3>말로 찾기</h3>
+          <p>"지난주 회의 아이디어"처럼 물어보세요.<br />키워드가 없어도 찾아냅니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 하단 CTA -->
+  <section class="cta">
+    <div class="container">
+      <div class="cta-box">
+        <h2>오늘의 생각,<br />Lumo에 남겨 보세요</h2>
+        <p class="lead">가입은 30초, 시작은 무료입니다.</p>
+        <div class="cta-row">
+          <a href="#" class="btn">무료로 시작하기 <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">© 2026 Lumo. All rights reserved.</div>
+  </footer>
+
+</body>
+</html>
